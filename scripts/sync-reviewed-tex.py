@@ -51,11 +51,14 @@ def build_plan(config):
     reviewed = defaultdict(lambda: defaultdict(list))
     problems = defaultdict(list)
     inventory = json.loads(Path(config['inventory']).read_text())
+    confirmed = {unit: set(paths) for unit, paths in config.get('reviewed_files', {}).items()}
     for project in inventory:
         unit = project['unit']
         for entry in project['files']:
             path = Path(entry['path'])
-            if '已审核' not in path.parts[:-1] or path.suffix.lower() != '.tex':
+            in_reviewed_directory = '已审核' in path.parts[:-1]
+            explicitly_reviewed = entry['path'] in confirmed.get(unit, set())
+            if path.suffix.lower() != '.tex' or not (in_reviewed_directory or explicitly_reviewed):
                 continue
             batch = match_batch(str(path.parent), batches, aliases)
             if batch is None:
@@ -79,6 +82,7 @@ def build_plan(config):
                 raise ValueError(f'Snapshot changed: {source}')
             reviewed[batch][stem].append({
                 'unit': unit, 'overleaf_path': str(path), 'commit': project['commit'],
+                'review_basis': 'directory' if in_reviewed_directory else 'user_confirmation',
                 'git_blob': oid, 'source': str(source), 'name': canonical, 'part': part,
                 'sha256': hashlib.sha256(data).hexdigest(), 'pdf': expected[batch][stem],
             })

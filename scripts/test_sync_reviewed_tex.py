@@ -73,6 +73,21 @@ class ReviewedSyncTests(unittest.TestCase):
         self.assertTrue(b['complete'])
         self.assertEqual((b['pdf_count'], b['tex_count']), (1, 2))
 
+    def test_explicit_review_confirmation_is_scoped_to_project_and_file(self):
+        self.pdf('scan')
+        self.tex('scan.tex', folder='待审核/A123')
+        self.assertFalse(self.plan()['batches'][0]['complete'])
+        self.config['reviewed_files'] = {'U3': ['待审核/A123/scan.tex']}
+        self.assertFalse(self.plan()['batches'][0]['complete'])
+        self.config['reviewed_files'] = {'U1': ['待审核/A123/scan.tex']}
+        plan = self.plan()
+        self.assertTrue(plan['batches'][0]['complete'])
+        self.assertEqual(plan['batches'][0]['files'][0]['review_basis'], 'user_confirmation')
+        self.assertEqual(plan['batches'][0]['files'][0]['overleaf_path'], '待审核/A123/scan.tex')
+        self.pdf('other')
+        self.tex('other.tex', folder='待审核/A123')
+        self.assertFalse(self.plan()['batches'][0]['complete'])
+
     def test_alias_is_explicit_and_numbered_suffix_stays_distinct(self):
         (self.target / 'A123-01').mkdir()
         self.pdf('scan', batch='A132')
