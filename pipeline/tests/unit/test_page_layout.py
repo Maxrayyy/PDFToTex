@@ -57,7 +57,8 @@ def test_title_and_mixed_orientation_have_one_output_page_per_source(tmp_path):
         {"source_page": 1, "start": 1, "end": 1},
         {"source_page": 2, "start": 2, "end": 2},
     ]
-    assert report["actual_sizes"] == pytest.approx([(842, 595), (595, 842)], abs=1)
+    for actual, expected in zip(report["actual_sizes"], [(842, 595), (595, 842)], strict=True):
+        assert actual == pytest.approx(expected, abs=1)
     assert target.with_suffix(".layout.pdf").is_file()
 
 
@@ -366,7 +367,8 @@ def test_landscape_overflow_keeps_size_until_next_source_page(tmp_path):
     ok, log = result.ok, result.log
     report = result.layout
     assert ok, log
-    assert report["actual_sizes"] == pytest.approx([(842, 595), (842, 595), (595, 842)], abs=1)
+    for actual, expected in zip(report["actual_sizes"], [(842, 595), (842, 595), (595, 842)], strict=True):
+        assert actual == pytest.approx(expected, abs=1)
     assert report["outside_pages"] == []
 
 
