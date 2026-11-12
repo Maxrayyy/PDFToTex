@@ -9,6 +9,8 @@ import time
 import urllib.request
 import uuid
 
+from .model_config import openai_extra_body
+
 
 def emit(event):
     line = json.dumps(event, ensure_ascii=True)
@@ -42,6 +44,9 @@ def reconcile_cost_estimate(event):
 
 
 def request_json(request, timeout, *, stage, model, attempt=1, **scope):
+    extra = openai_extra_body(model)
+    if extra:
+        request.data = json.dumps({**json.loads(request.data), **extra}).encode("utf-8")
     event = {"call_id": uuid.uuid4().hex, "stage": stage, "model": model,
              "attempt": attempt, "retry_count": attempt - 1, **scope,
              "started_at": datetime.now(timezone.utc).isoformat()}

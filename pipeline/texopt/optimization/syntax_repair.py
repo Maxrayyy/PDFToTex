@@ -711,7 +711,8 @@ class LLMSyntaxRepairer:
                  event: Optional[Callable[..., None]] = None) -> None:
         self.cache_path = Path(cache_path)
         self.model = resolve_model("TEXOPT_REPAIR_MODEL", model)
-        self.is_openai = _is_openai_model(self.model)
+        self.is_openai = (_is_openai_model(self.model) or
+                          self.model.lower().startswith("kimi"))
         self.api_key = api_key or os.environ.get(
             "OPENAI_API_KEY" if self.is_openai else "ANTHROPIC_API_KEY", ""
         )
@@ -882,7 +883,7 @@ class LLMSyntaxRepairer:
     def _call_openai(self, prompt: str) -> str:
         body = json.dumps({
             "model": self.model,
-            "max_completion_tokens": 30000,
+            ("max_completion_tokens" if _is_openai_model(self.model) else "max_tokens"): 30000,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
