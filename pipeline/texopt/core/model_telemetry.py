@@ -44,9 +44,10 @@ def reconcile_cost_estimate(event):
 
 
 def request_json(request, timeout, *, stage, model, attempt=1, **scope):
-    extra = openai_extra_body(model)
+    body = json.loads(request.data) if model.lower().startswith("kimi") else {}
+    extra = openai_extra_body(model, body.get("messages"))
     if extra:
-        request.data = json.dumps({**json.loads(request.data), **extra}).encode("utf-8")
+        request.data = json.dumps({**body, **extra}).encode("utf-8")
     event = {"call_id": uuid.uuid4().hex, "stage": stage, "model": model,
              "attempt": attempt, "retry_count": attempt - 1, **scope,
              "started_at": datetime.now(timezone.utc).isoformat()}

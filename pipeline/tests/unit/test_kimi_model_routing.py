@@ -87,3 +87,24 @@ def test_profile_thinking_option_reaches_only_kimi_raw_requests(monkeypatch, mod
     request = urllib.request.Request('https://provider.example/v1/chat/completions',
         data=json.dumps({'model': model, 'max_tokens': 8192}).encode())
     request_json(request, 60, stage='reconcile', model=model)
+
+
+def test_kimi_output_controls_reach_actual_request(monkeypatch):
+    monkeypatch.setenv('KIMI_TEMPERATURE', '0.6')
+    monkeypatch.setenv('KIMI_OUTPUT_INSTRUCTION', 'Output final TeX only.')
+    requests = []
+
+    def complete(**kwargs):
+        requests.append(kwargs)
+        return SimpleNamespace(usage=None, choices=[SimpleNamespace(
+            message=SimpleNamespace(content='recognized'), finish_reason='stop')])
+
+    monkeypatch.setattr(openai, 'OpenAI', lambda **kwargs: SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=complete))))
+    create_response('openai', 'kimi-k3.1-pro', system_prompt='Recognize.',
+                    user_prompt='page', max_tokens=8192)
+    extra = requests[0]['extra_body']
+    assert extra['temperature'] == 0.6
+    assert extra['messages'][0]['content'].endswith('Output final TeX only.')
+    from lexoid.core.model_config import openai_extra_body
+    assert openai_extra_body('gpt-6-sol', requests[0]['messages']) == {}
